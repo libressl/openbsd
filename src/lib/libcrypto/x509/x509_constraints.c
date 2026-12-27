@@ -1238,6 +1238,24 @@ x509_constraints_match(struct x509_constraints_name *name,
 }
 
 /*
+ * RFC 5280 section 4.2.1.10: if a URI constraint is applied, a URI whose host
+ * is missing or is an IP address must be rejected. Returns 0 if "name" is such
+ * a URI and "constraint" is a URI constraint, 1 otherwise.
+ */
+static int
+x509_constraints_uri_host_ok(struct x509_constraints_name *name,
+    struct x509_constraints_name *constraint)
+{
+	CBS cbs;
+
+	if (name->type != GEN_URI || constraint->type != GEN_URI)
+		return 1;
+
+	CBS_init(&cbs, name->name, strlen(name->name));
+	return x509_constraints_valid_host(&cbs, 0);
+}
+
+/*
  * Make sure every name in names does not match any excluded
  * constraints, and does match at least one permitted constraint if
  * any are present. Returns 1 if ok, 0, and sets error if not.
@@ -1254,6 +1272,11 @@ x509_constraints_check(struct x509_constraints_names *names,
 		int permitted_matched = 0;
 
 		for (j = 0; j < excluded->names_count; j++) {
+			if (!x509_constraints_uri_host_ok(names->names[i],
+			    excluded->names[j])) {
+				*error = X509_V_ERR_UNSUPPORTED_NAME_SYNTAX;
+				return 0;
+			}
 			if (x509_constraints_match(names->names[i],
 			    excluded->names[j])) {
 				*error = X509_V_ERR_EXCLUDED_VIOLATION;
@@ -1261,6 +1284,11 @@ x509_constraints_check(struct x509_constraints_names *names,
 			}
 		}
 		for (j = 0; j < permitted->names_count; j++) {
+			if (!x509_constraints_uri_host_ok(names->names[i],
+			    permitted->names[j])) {
+				*error = X509_V_ERR_UNSUPPORTED_NAME_SYNTAX;
+				return 0;
+			}
 			if (permitted->names[j]->type == names->names[i]->type)
 				permitted_seen++;
 			if (x509_constraints_match(names->names[i],
