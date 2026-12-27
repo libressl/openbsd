@@ -160,6 +160,7 @@
 #include <openssl/md5.h>
 #include <openssl/objects.h>
 #include <openssl/opensslconf.h>
+#include <openssl/x509v3.h>
 
 #include "bytestring.h"
 #include "dtls_local.h"
@@ -2175,6 +2176,13 @@ ssl3_check_cert_and_algorithm(SSL *s)
 
 	/* Check that we have a certificate if we require one. */
 	if ((alg_a & SSL_aRSA) && !has_bits(i, EVP_PK_RSA|EVP_PKT_SIGN)) {
+		SSLerror(s, SSL_R_MISSING_RSA_SIGNING_CERT);
+		goto fatal_err;
+	}
+	/* Key usage, if present, must allow signing. */
+	if ((alg_a & SSL_aRSA) && !(alg_k & SSL_kRSA) &&
+	    !(X509_get_key_usage(s->session->peer_cert) &
+	    X509v3_KU_DIGITAL_SIGNATURE)) {
 		SSLerror(s, SSL_R_MISSING_RSA_SIGNING_CERT);
 		goto fatal_err;
 	}
