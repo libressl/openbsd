@@ -214,6 +214,87 @@ static const char ta_leaf_pem[] =
     "/ib6CgFIASJOjQIgbgP7eHmzW/dWvW7XXYP3PulZitNVoEK47xP80CHpCIw=\n"
     "-----END CERTIFICATE-----\n";
 
+static const char uri_root_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBYzCCAQmgAwIBAgIBATAKBggqhkjOPQQDAjAYMRYwFAYDVQQDDA1VUkkgVGVz\n"
+    "dCBSb290MCAXDTI2MTIyNzExMDYwNVoYDzIxMjYxMjAzMTEwNjA1WjAYMRYwFAYD\n"
+    "VQQDDA1VUkkgVGVzdCBSb290MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjlY0\n"
+    "57+7liPk8BePOEAV2qgFE4yRQWryaLQlOaSwJgfWlyhHCQkAlzxGE/a7A+suhWGe\n"
+    "53NzX3hbn5C64/FGtKNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC\n"
+    "AQYwHQYDVR0OBBYEFDPXg7mvZzUCZNx8w61fp46901KSMAoGCCqGSM49BAMCA0gA\n"
+    "MEUCIEYgfby6TSy6Ok4O83ZoH1qQA/oeKe6Az0DEiTTwRYkjAiEA0S++4DMqc8qn\n"
+    "DfDpp6mlUPUiLZAU0OobB6R0ChyA+08=\n"
+    "-----END CERTIFICATE-----\n";
+
+static const char uri_excl_inter_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBsjCCAVegAwIBAgIBAjAKBggqhkjOPQQDAjAYMRYwFAYDVQQDDA1VUkkgVGVz\n"
+    "dCBSb290MCAXDTI2MTIyNzExMDYwNVoYDzIxMjYxMjAzMTEwNjA1WjAgMR4wHAYD\n"
+    "VQQDDBVVUkkgVGVzdCBJbnRlcm1lZGlhdGUwWTATBgcqhkjOPQIBBggqhkjOPQMB\n"
+    "BwNCAAT3mRhNjteGXvmSCrq2oX8X4yrWYd2vgMi1/ekf8LIF1LXbMhfYYW1qb20P\n"
+    "ljm3/QOCji2BJE1GDhQZo0dDiNRco4GHMIGEMA8GA1UdEwEB/wQFMAMBAf8wDgYD\n"
+    "VR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQ0qTL7iv1JjJB4ebcR6puh7cLeazAfBgNV\n"
+    "HSMEGDAWgBQz14O5r2c1AmTcfMOtX6eOvdNSkjAhBgNVHR4BAf8EFzAVoRMwEYYP\n"
+    "YmFkLmV4YW1wbGUuY29tMAoGCCqGSM49BAMCA0kAMEYCIQCjnTf7Oe7RDqp9RqXW\n"
+    "JSjeea5FpHmzY6QNOOU+6TPbmwIhALeiPIsckoei3X1SguHsh4KLxN7YjbpQgqv2\n"
+    "1vVrQDyu\n"
+    "-----END CERTIFICATE-----\n";
+
+static const char uri_ok_leaf_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBsDCCAVegAwIBAgIBBzAKBggqhkjOPQQDAjAgMR4wHAYDVQQDDBVVUkkgVGVz\n"
+    "dCBJbnRlcm1lZGlhdGUwIBcNMjYxMjI3MTEwNjA4WhgPMjEyNjEyMDMxMTA2MDha\n"
+    "MBgxFjAUBgNVBAMMDVVSSSBUZXN0IExlYWYwWTATBgcqhkjOPQIBBggqhkjOPQMB\n"
+    "BwNCAARqo1zqeX1Zlz2JJ0YV5sOxqJJwazF+PmZl2IU/C60qOOkzhaNtHvBcebat\n"
+    "AKwLLgIYjZCbKNy4eiEH9WIB16r6o4GHMIGEMAwGA1UdEwEB/wQCMAAwDgYDVR0P\n"
+    "AQH/BAQDAgeAMCQGA1UdEQQdMBuGGWh0dHBzOi8vZ29vZC5leGFtcGxlLmNvbS8w\n"
+    "HQYDVR0OBBYEFLSCqZIOFFow1nMbhAdMMXhyV8V0MB8GA1UdIwQYMBaAFDSpMvuK\n"
+    "/UmMkHh5txHqm6Htwt5rMAoGCCqGSM49BAMCA0cAMEQCIG0iWLE6tTrFzKbRih3C\n"
+    "WwzCNZ9mz5k8LuPWK97PBSmEAiBk8PPK5axtIgjVWz660+DMkSQ9+d2yPR3OB1/8\n"
+    "D+yxNA==\n"
+    "-----END CERTIFICATE-----\n";
+
+static const char uri_no_authority_leaf_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBsDCCAVagAwIBAgIBCjAKBggqhkjOPQQDAjAgMR4wHAYDVQQDDBVVUkkgVGVz\n"
+    "dCBJbnRlcm1lZGlhdGUwIBcNMjYxMjI3MTEwNjA4WhgPMjEyNjEyMDMxMTA2MDha\n"
+    "MBgxFjAUBgNVBAMMDVVSSSBUZXN0IExlYWYwWTATBgcqhkjOPQIBBggqhkjOPQMB\n"
+    "BwNCAARqo1zqeX1Zlz2JJ0YV5sOxqJJwazF+PmZl2IU/C60qOOkzhaNtHvBcebat\n"
+    "AKwLLgIYjZCbKNy4eiEH9WIB16r6o4GGMIGDMAwGA1UdEwEB/wQCMAAwDgYDVR0P\n"
+    "AQH/BAQDAgeAMCMGA1UdEQQcMBqGGHNpcDp1c2VyQGJhZC5leGFtcGxlLmNvbTAd\n"
+    "BgNVHQ4EFgQUtIKpkg4UWjDWcxuEB0wxeHJXxXQwHwYDVR0jBBgwFoAUNKky+4r9\n"
+    "SYyQeHm3Eeqboe3C3mswCgYIKoZIzj0EAwIDSAAwRQIhAOLGLicYyqk69nHtVm8K\n"
+    "tw+gkbHGnvMd4jtE6irjljuQAiBFkYQmIxv1yseK3bzQwkEK2Q9K8UFIT11PFev6\n"
+    "CH0GAA==\n"
+    "-----END CERTIFICATE-----\n";
+
+static const char uri_ipv4_leaf_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBpzCCAU2gAwIBAgIBDDAKBggqhkjOPQQDAjAgMR4wHAYDVQQDDBVVUkkgVGVz\n"
+    "dCBJbnRlcm1lZGlhdGUwIBcNMjYxMjI3MTEwNjA5WhgPMjEyNjEyMDMxMTA2MDla\n"
+    "MBgxFjAUBgNVBAMMDVVSSSBUZXN0IExlYWYwWTATBgcqhkjOPQIBBggqhkjOPQMB\n"
+    "BwNCAARqo1zqeX1Zlz2JJ0YV5sOxqJJwazF+PmZl2IU/C60qOOkzhaNtHvBcebat\n"
+    "AKwLLgIYjZCbKNy4eiEH9WIB16r6o34wfDAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB\n"
+    "/wQEAwIHgDAcBgNVHREEFTAThhFodHRwczovLzEwLjEuMi4zLzAdBgNVHQ4EFgQU\n"
+    "tIKpkg4UWjDWcxuEB0wxeHJXxXQwHwYDVR0jBBgwFoAUNKky+4r9SYyQeHm3Eeqb\n"
+    "oe3C3mswCgYIKoZIzj0EAwIDSAAwRQIgQmLzdMvbvdbQXQTCSkX8UOSKw7HPOpmx\n"
+    "7tQ7hja02LUCIQDlPssQ4VmNF+KhFK3iXYhorfPiipVMbZ21hhFJV8mzOw==\n"
+    "-----END CERTIFICATE-----\n";
+
+static const char uri_ipv6_leaf_pem[] =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBrjCCAVSgAwIBAgIBDTAKBggqhkjOPQQDAjAgMR4wHAYDVQQDDBVVUkkgVGVz\n"
+    "dCBJbnRlcm1lZGlhdGUwIBcNMjYxMjI3MTEwNjA5WhgPMjEyNjEyMDMxMTA2MDla\n"
+    "MBgxFjAUBgNVBAMMDVVSSSBUZXN0IExlYWYwWTATBgcqhkjOPQIBBggqhkjOPQMB\n"
+    "BwNCAARqo1zqeX1Zlz2JJ0YV5sOxqJJwazF+PmZl2IU/C60qOOkzhaNtHvBcebat\n"
+    "AKwLLgIYjZCbKNy4eiEH9WIB16r6o4GEMIGBMAwGA1UdEwEB/wQCMAAwDgYDVR0P\n"
+    "AQH/BAQDAgeAMCEGA1UdEQQaMBiGFmh0dHBzOi8vWzIwMDE6ZGI4OjoxXS8wHQYD\n"
+    "VR0OBBYEFLSCqZIOFFow1nMbhAdMMXhyV8V0MB8GA1UdIwQYMBaAFDSpMvuK/UmM\n"
+    "kHh5txHqm6Htwt5rMAoGCCqGSM49BAMCA0gAMEUCIQDm96yqTEuvSj4KsZ3RgCb6\n"
+    "IFPXwQXB8EcAIU3EzBy+ggIgAy7ErGAlPQFW1oStdv4LUnG7WvSDj1JtOjVfs/ks\n"
+    "gqs=\n"
+    "-----END CERTIFICATE-----\n";
+
 static const time_t check_time = 1798761600;
 
 struct chain_test {
@@ -393,6 +474,42 @@ static const struct chain_test trust_anchor_constrained = {
 	.want_error = X509_V_ERR_PERMITTED_VIOLATION,
 };
 
+/*
+ * The intermediate excludes URIs with host bad.example.com and the leaf's SAN
+ * is https://good.example.com/.
+ */
+static const struct chain_test uri_not_excluded = {
+	.root_pem = uri_root_pem,
+	.inter_pem = uri_excl_inter_pem,
+	.leaf_pem = uri_ok_leaf_pem,
+	.want_error = X509_V_OK,
+};
+
+/*
+ * As above, but the host in the leaf's URI is missing or is an IP address, so
+ * the URI must be rejected because a URI constraint applies to it.
+ */
+static const struct chain_test uri_no_authority = {
+	.root_pem = uri_root_pem,
+	.inter_pem = uri_excl_inter_pem,
+	.leaf_pem = uri_no_authority_leaf_pem,
+	.want_error = X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+};
+
+static const struct chain_test uri_ipv4_host = {
+	.root_pem = uri_root_pem,
+	.inter_pem = uri_excl_inter_pem,
+	.leaf_pem = uri_ipv4_leaf_pem,
+	.want_error = X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+};
+
+static const struct chain_test uri_ipv6_host = {
+	.root_pem = uri_root_pem,
+	.inter_pem = uri_excl_inter_pem,
+	.leaf_pem = uri_ipv6_leaf_pem,
+	.want_error = X509_V_ERR_UNSUPPORTED_NAME_SYNTAX,
+};
+
 int
 main(int argc, char **argv)
 {
@@ -409,6 +526,10 @@ main(int argc, char **argv)
 	    &email_subject_excluded);
 	test_run(t, "trust anchor constrained", test_chain,
 	    &trust_anchor_constrained);
+	test_run(t, "uri not excluded", test_chain, &uri_not_excluded);
+	test_run(t, "uri no authority", test_chain, &uri_no_authority);
+	test_run(t, "uri ipv4 host", test_chain, &uri_ipv4_host);
+	test_run(t, "uri ipv6 host", test_chain, &uri_ipv6_host);
 
 	return test_result(t);
 }
