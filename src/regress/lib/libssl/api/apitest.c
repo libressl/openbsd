@@ -20,6 +20,7 @@
 #include <openssl/bio.h>
 #include <openssl/err.h>
 #include <openssl/ssl.h>
+#include <openssl/x509v3.h>
 
 #ifndef CERTSDIR
 #define CERTSDIR "."
@@ -356,6 +357,281 @@ ssl_get_peer_cert_chain_tests(void)
 	return failed;
 }
 
+static const struct peer_key_usage_test {
+	const char *desc;
+	int pkey_type;
+	uint16_t tls_version;
+	const char *cipher;
+	const char *key_usage;
+	int want_connected;
+} peer_key_usage_tests[] = {
+	{
+		.desc = "TLSv1.2 ECDHE-RSA, no key usage",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "ECDHE-RSA-AES128-GCM-SHA256",
+		.key_usage = NULL,
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.2 ECDHE-RSA, digitalSignature",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "ECDHE-RSA-AES128-GCM-SHA256",
+		.key_usage = "digitalSignature",
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.2 ECDHE-RSA, keyEncipherment",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "ECDHE-RSA-AES128-GCM-SHA256",
+		.key_usage = "keyEncipherment",
+		.want_connected = 0,
+	},
+	{
+		.desc = "TLSv1.2 DHE-RSA, keyEncipherment",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "DHE-RSA-AES128-GCM-SHA256",
+		.key_usage = "keyEncipherment",
+		.want_connected = 0,
+	},
+	{
+		.desc = "TLSv1.2 RSA key exchange, keyEncipherment",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "AES128-GCM-SHA256",
+		.key_usage = "keyEncipherment",
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.2 ECDHE-ECDSA, keyAgreement",
+		.pkey_type = EVP_PKEY_EC,
+		.tls_version = TLS1_2_VERSION,
+		.cipher = "ECDHE-ECDSA-AES128-GCM-SHA256",
+		.key_usage = "keyAgreement",
+		.want_connected = 0,
+	},
+	{
+		.desc = "TLSv1.3 RSA, no key usage",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_3_VERSION,
+		.key_usage = NULL,
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.3 RSA, digitalSignature and keyEncipherment",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_3_VERSION,
+		.key_usage = "digitalSignature,keyEncipherment",
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.3 RSA, keyEncipherment",
+		.pkey_type = EVP_PKEY_RSA,
+		.tls_version = TLS1_3_VERSION,
+		.key_usage = "keyEncipherment",
+		.want_connected = 0,
+	},
+	{
+		.desc = "TLSv1.3 EC, digitalSignature",
+		.pkey_type = EVP_PKEY_EC,
+		.tls_version = TLS1_3_VERSION,
+		.key_usage = "digitalSignature",
+		.want_connected = 1,
+	},
+	{
+		.desc = "TLSv1.3 EC, keyAgreement",
+		.pkey_type = EVP_PKEY_EC,
+		.tls_version = TLS1_3_VERSION,
+		.key_usage = "keyAgreement",
+		.want_connected = 0,
+	},
+};
+
+#define N_PEER_KEY_USAGE_TESTS \
+    (sizeof(peer_key_usage_tests) / sizeof(peer_key_usage_tests[0]))
+
+static EVP_PKEY *
+generate_key(int pkey_type)
+{
+	EVP_PKEY_CTX *pkey_ctx;
+	EVP_PKEY *pkey = NULL;
+
+	if ((pkey_ctx = EVP_PKEY_CTX_new_id(pkey_type, NULL)) == NULL)
+		errx(1, "EVP_PKEY_CTX_new_id");
+	if (EVP_PKEY_keygen_init(pkey_ctx) <= 0)
+		errx(1, "EVP_PKEY_keygen_init");
+	if (pkey_type == EVP_PKEY_RSA) {
+		if (EVP_PKEY_CTX_set_rsa_keygen_bits(pkey_ctx, 2048) <= 0)
+			errx(1, "EVP_PKEY_CTX_set_rsa_keygen_bits");
+	} else {
+		if (EVP_PKEY_CTX_set_ec_paramgen_curve_nid(pkey_ctx,
+		    NID_X9_62_prime256v1) <= 0)
+			errx(1, "EVP_PKEY_CTX_set_ec_paramgen_curve_nid");
+	}
+	if (EVP_PKEY_keygen(pkey_ctx, &pkey) <= 0)
+		errx(1, "EVP_PKEY_keygen");
+	EVP_PKEY_CTX_free(pkey_ctx);
+
+	return pkey;
+}
+
+static X509 *
+self_signed_cert(EVP_PKEY *pkey, const char *key_usage)
+{
+	X509_EXTENSION *ext;
+	X509_NAME *name;
+	X509 *x509;
+
+	if ((x509 = X509_new()) == NULL)
+		errx(1, "X509_new");
+	if (!X509_set_version(x509, 2))
+		errx(1, "X509_set_version");
+	if (!ASN1_INTEGER_set(X509_get_serialNumber(x509), 1))
+		errx(1, "ASN1_INTEGER_set");
+	if (X509_gmtime_adj(X509_getm_notBefore(x509), -3600) == NULL)
+		errx(1, "X509_gmtime_adj");
+	if (X509_gmtime_adj(X509_getm_notAfter(x509), 3600) == NULL)
+		errx(1, "X509_gmtime_adj");
+	name = X509_get_subject_name(x509);
+	if (!X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC,
+	    (const unsigned char *)"key usage test", -1, -1, 0))
+		errx(1, "X509_NAME_add_entry_by_txt");
+	if (!X509_set_issuer_name(x509, name))
+		errx(1, "X509_set_issuer_name");
+	if (!X509_set_pubkey(x509, pkey))
+		errx(1, "X509_set_pubkey");
+
+	/*
+	 * The server refuses to use a certificate whose key usage does not
+	 * allow signing. Have libcrypto cache the extensions before key usage
+	 * is added, so that only the client sees it.
+	 */
+	if (!X509_sign(x509, pkey, EVP_sha256()))
+		errx(1, "X509_sign");
+	if (X509_check_purpose(x509, -1, 0) != 1)
+		errx(1, "X509_check_purpose");
+
+	if (key_usage != NULL) {
+		if ((ext = X509V3_EXT_conf_nid(NULL, NULL, NID_key_usage,
+		    key_usage)) == NULL)
+			errx(1, "X509V3_EXT_conf_nid");
+		if (!X509_add_ext(x509, ext, -1))
+			errx(1, "X509_add_ext");
+		X509_EXTENSION_free(ext);
+		if (!X509_sign(x509, pkey, EVP_sha256()))
+			errx(1, "X509_sign");
+	}
+
+	return x509;
+}
+
+static int
+peer_key_usage_test(const struct peer_key_usage_test *test)
+{
+	SSL_CTX *client_ctx = NULL, *server_ctx = NULL;
+	BIO *client_wbio = NULL, *server_wbio = NULL;
+	SSL *client = NULL, *server = NULL;
+	EVP_PKEY *pkey = NULL;
+	X509 *x509 = NULL;
+	int connected, i;
+	int failed = 1;
+
+	pkey = generate_key(test->pkey_type);
+	x509 = self_signed_cert(pkey, test->key_usage);
+
+	if ((client_ctx = SSL_CTX_new(TLS_method())) == NULL)
+		errx(1, "client context");
+	if ((server_ctx = SSL_CTX_new(TLS_method())) == NULL)
+		errx(1, "server context");
+
+	if (!SSL_CTX_set_min_proto_version(client_ctx, test->tls_version))
+		goto failure;
+	if (!SSL_CTX_set_max_proto_version(client_ctx, test->tls_version))
+		goto failure;
+	if (test->cipher != NULL) {
+		if (!SSL_CTX_set_cipher_list(client_ctx, test->cipher))
+			goto failure;
+	}
+
+	SSL_CTX_set_dh_auto(server_ctx, 2);
+	if (!SSL_CTX_use_certificate(server_ctx, x509))
+		goto failure;
+	if (!SSL_CTX_use_PrivateKey(server_ctx, pkey))
+		goto failure;
+
+	if ((client = SSL_new(client_ctx)) == NULL)
+		errx(1, "client ssl");
+	if ((server = SSL_new(server_ctx)) == NULL)
+		errx(1, "server ssl");
+
+	if ((client_wbio = BIO_new(BIO_s_mem())) == NULL)
+		goto failure;
+	if (BIO_set_mem_eof_return(client_wbio, -1) <= 0)
+		goto failure;
+	if ((server_wbio = BIO_new(BIO_s_mem())) == NULL)
+		goto failure;
+	if (BIO_set_mem_eof_return(server_wbio, -1) <= 0)
+		goto failure;
+
+	BIO_up_ref(client_wbio);
+	BIO_up_ref(server_wbio);
+	SSL_set_bio(client, server_wbio, client_wbio);
+	BIO_up_ref(client_wbio);
+	BIO_up_ref(server_wbio);
+	SSL_set_bio(server, client_wbio, server_wbio);
+
+	for (i = 0; i < 10; i++) {
+		if (!SSL_is_init_finished(client))
+			SSL_connect(client);
+		if (!SSL_is_init_finished(server))
+			SSL_accept(server);
+	}
+
+	connected = SSL_is_init_finished(client);
+	if (connected != test->want_connected) {
+		fprintf(stderr, "FAIL: %s: client connected %d, want %d\n",
+		    test->desc, connected, test->want_connected);
+		ERR_print_errors_fp(stderr);
+		goto failure;
+	}
+
+	failed = 0;
+
+ failure:
+	ERR_clear_error();
+
+	BIO_free(client_wbio);
+	BIO_free(server_wbio);
+
+	SSL_free(client);
+	SSL_free(server);
+
+	SSL_CTX_free(client_ctx);
+	SSL_CTX_free(server_ctx);
+
+	X509_free(x509);
+	EVP_PKEY_free(pkey);
+
+	return failed;
+}
+
+static int
+run_peer_key_usage_tests(void)
+{
+	size_t i;
+	int failed = 0;
+
+	fprintf(stderr, "\n== Testing server certificate key usage... ==\n");
+
+	for (i = 0; i < N_PEER_KEY_USAGE_TESTS; i++)
+		failed |= peer_key_usage_test(&peer_key_usage_tests[i]);
+
+	return failed;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -369,6 +645,7 @@ main(int argc, char **argv)
 		certs_path = argv[1];
 
 	failed |= ssl_get_peer_cert_chain_tests();
+	failed |= run_peer_key_usage_tests();
 
 	return failed;
 }

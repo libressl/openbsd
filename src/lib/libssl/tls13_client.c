@@ -16,6 +16,7 @@
  */
 
 #include <openssl/ssl3.h>
+#include <openssl/x509v3.h>
 
 #include "bytestring.h"
 #include "ssl_local.h"
@@ -694,6 +695,18 @@ tls13_server_certificate_verify_recv(struct tls13_ctx *ctx, CBS *cbs)
 
 	if ((cert = ctx->ssl->session->peer_cert) == NULL)
 		goto err;
+
+	/*
+	 * The digitalSignature bit MUST be set if the Key Usage extension is
+	 * present as per RFC 9846 section 4.5.1.2.
+	 */
+	if (!(X509_get_key_usage(cert) & X509v3_KU_DIGITAL_SIGNATURE)) {
+		ctx->alert = TLS13_ALERT_BAD_CERTIFICATE;
+		tls13_set_errorx(ctx, TLS13_ERR_VERIFY_FAILED, 0,
+		    "peer certificate key usage does not allow signing", NULL);
+		goto err;
+	}
+
 	if ((pkey = X509_get0_pubkey(cert)) == NULL)
 		goto err;
 	if ((sigalg = ssl_sigalg_for_peer(ctx->ssl, pkey,
